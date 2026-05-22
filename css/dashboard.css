@@ -1,0 +1,240 @@
+/* Dashboard 儀表板樣式 */
+.dashboard {
+  position: absolute;
+  top: 70px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.dashboard > * {
+  pointer-events: auto;
+}
+
+/* 統計卡片 */
+.stat-card {
+  background: rgba(30, 41, 59, 0.95);
+  border-radius: 12px;
+  padding: 16px 20px;
+  min-width: 130px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.stat-card.highlight {
+  animation: statHighlight 0.5s ease;
+}
+
+@keyframes statHighlight {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.stat-icon {
+  font-size: 1.5rem;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1;
+}
+
+/* 分數卡片 */
+.stat-card.score-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.1));
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.stat-card.score-card .stat-value {
+  color: #fbbf24;
+}
+
+/* Combo 卡片 */
+.stat-card.combo-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1));
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.stat-card.combo-card .stat-value {
+  color: #34d399;
+}
+
+/* 計時器卡片 */
+.stat-card.timer-card {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1));
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.stat-card.timer-card .stat-value {
+  color: #60a5fa;
+  font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.stat-card.timer-card.warning .stat-value {
+  color: #fbbf24;
+  animation: timerWarn 1s ease infinite;
+}
+
+.stat-card.timer-card.danger .stat-value {
+  color: #f87171;
+  animation: timerWarn 0.5s ease infinite;
+}
+
+@keyframes timerWarn {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* 正確率卡片 */
+.stat-card.accuracy-card .stat-value {
+  color: #a78bfa;
+}
+
+/* 正確/錯誤計數 */
+.answer-stats {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.answer-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.answer-count.correct {
+  color: #22c55e;
+}
+
+.answer-count.wrong {
+  color: #ef4444;
+}
+
+.answer-count-icon {
+  font-size: 1rem;
+}
+
+/* 題目進度 */
+.progress-card {
+  background: rgba(30, 41, 59, 0.95);
+  border-radius: 12px;
+  padding: 12px 16px;
+  min-width: 200px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.progress-label {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #334155;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #22c55e);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* 快捷操作 */
+.quick-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: #94a3b8;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  backdrop-filter: blur(12px);
+}
+
+.action-btn:hover {
+  background: rgba(51, 65, 85, 0.95);
+  color: #f8fafc;
+  transform: translateY(-2px);
+}
+
+.action-btn:active {
+  transform: scale(0.95);
+}
+
+/* 響應式調整 */
+@media (max-width: 768px) {
+  .dashboard {
+    top: 60px;
+    right: 10px;
+  }
+  
+  .stat-card {
+    min-width: 100px;
+    padding: 12px 16px;
+  }
+  
+  .stat-value {
+    font-size: 1.5rem;
+  }
+  
+  .progress-card {
+    min-width: 150px;
+  }
+}
+
+/* 儀表板展開/收起 */
+.dashboard.collapsed .stat-card {
+  padding: 10px 12px;
+  min-width: auto;
+}
+
+.dashboard.collapsed .stat-label,
+.dashboard.collapsed .progress-card {
+  display: none;
+}

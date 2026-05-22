@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>StudyGe 風格｜30題世界地理大挑戰</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet 地圖核心 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f4f7fc;
+            color: #1a2f3f;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            position: relative;
+        }
+
+        /* 頂部狀態列 */
+        .geobar {
+            background: #0f2b3d;
+            color: white;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+            z-index: 20;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            background: #ffb347;
+            width: 42px;
+            height: 42px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .brand-text h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        .brand-text p {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            background: #1f3e4f;
+            padding: 6px 20px;
+            border-radius: 48px;
+            align-items: center;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            background: #ffb347;
+            color: #1e2f3e;
+            padding: 2px 10px;
+            border-radius: 40px;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        #studyge-map {
+            height: 100%;
+            width: 100%;
+            background: #cfe3ef;
+        }
+
+        /* 浮動學習卡片 */
+        .quiz-card {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            width: 380px;
+            max-width: calc(100% - 48px);
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.3);
+            z-index: 30;
+            border: 1px solid rgba(255,255,240,0.6);
+            overflow: hidden;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            background: #1f3e4f;
+            padding: 16px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .card-header h3 {
+            font-weight: 700;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-badge {
+            background: #ffb347;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #1e2f3e;
+        }
+
+        .question-block {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .challenge-text {
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+            background: #f0f4f9;
+            padding: 12px 16px;
+            border-radius: 28px;
+            text-align: center;
+        }
+
+        .country-highlight {
+            color: #d45a2b;
+            border-bottom: 2px dashed #ffb347;
+        }
+
+        .options-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .geo-option {
+            background: white;
+            border: 2px solid #e2edf2;
+            border-radius: 60px;
+            padding: 12px 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .geo-option:hover:not(.disabled-opt) {
+            background: #fef5e7;
+            border-color: #ffb347;
+            transform: scale(1.01);
+        }
+
+        .opt-letter {
+            background: #eef2f5;
+            width: 30px;
+            height: 30px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+        }
+
+        .disabled-opt {
+            cursor: default;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        .feedback-area {
+            padding: 10px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .next-action {
+            background: #0f2b3d;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 12px;
+            font-weight: 700;
+            width: 100%;
+            margin-top: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .next-action:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .reset-quiz-btn {
+            background: transparent;
+            border: 1.5px solid #8ba0ae;
+            border-radius: 40px;
+            padding: 8px;
+            font-weight: 600;
+            margin-top: 8px;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .reset-quiz-btn:hover {
+            background: #eef2f5;
+        }
+
+        @media (max-width: 640px) {
+            .quiz-card {
+                bottom: 12px;
+                right: 12px;
+                left: 12px;
+                width: auto;
+                max-width: none;
+                max-height: 70vh;
+            }
+            .geobar {
+                padding: 8px 16px;
+            }
+            .stat-value {
+                font-size: 1rem;
+            }
+        }
+
+        .custom-marker {
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+        
+        button {
+            font-family: inherit;
+        }
+
+        /* 進度條樣式 */
+        .progress-bar-container {
+            background: #e2e8f0;
+            border-radius: 20px;
+            height: 6px;
+            margin: 8px 0 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #ffb347;
+            height: 100%;
+            width: 0%;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="geobar">
+        <div class="brand">
+            <div class="brand-icon">📘</div>
+            <div class="brand-text">
+                <h1>StudyGe 風格</h1>
+                <p>30題 · 世界地理專家挑戰</p>
+            </div>
+        </div>
+        <div class="stats-container">
+            <div class="stat-item">
+                <span class="stat-label">🏆 得分</span>
+                <span class="stat-value" id="scoreValue">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">📋 進度</span>
+                <span class="stat-value" id="progressValue">0/30</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="map-container">
+        <div id="studyge-map"></div>
+    </div>
+
+    <div class="quiz-card">
+        <div class="card-header">
+            <h3>📍 地理大挑戰 <span style="font-size:0.9rem;">✧ 30關卡</span></h3>
+            <div class="mode-badge">🏅 專家模式</div>
+        </div>
+        <div class="question-block" id="dynamicQuizArea">
+            <div class="progress-bar-container">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="challenge-text" id="challengeText">載入中...</div>
+            <div class="options-area" id="optionsList"></div>
+            <div id="feedbackArea" class="feedback-area"></div>
+            <button class="next-action" id="nextButton">下一題 ➡️</button>
+            <button class="reset-quiz-btn" id="resetQuizButton">🔄 重新挑戰</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================= 擴充地理資料庫 (30+ 國家，確保題目豐富) =======================
+    const GEO_DB = [
+        { country: "日本", capital: "東京", lat: 35.6895, lng: 139.6917, zoom: 6, continent: "亞洲" },
+        { country: "法國", capital: "巴黎", lat: 48.8566, lng: 2.3522, zoom: 6, continent: "歐洲" },
+        { country: "巴西", capital: "巴西利亞", lat: -15.8267, lng: -47.9218, zoom: 5, continent: "南美洲" },
+        { country: "澳洲", capital: "坎培拉", lat: -35.2809, lng: 149.1300, zoom: 6, continent: "大洋洲" },
+        { country: "埃及", capital: "開羅", lat: 30.0444, lng: 31.2357, zoom: 7, continent: "非洲" },
+        { country: "加拿大", capital: "渥太華", lat: 45.4215, lng: -75.6972, zoom: 5, continent: "北美洲" },
+        { country: "印度", capital: "新德里", lat: 28.6139, lng: 77.2090, zoom: 5, continent: "亞洲" },
+        { country: "德國", capital: "柏林", lat: 52.5200, lng: 13.4050, zoom: 6, continent: "歐洲" },
+        { country: "墨西哥", capital: "墨西哥城", lat: 19.4326, lng: -99.1332, zoom: 6, continent: "北美洲" },
+        { country: "南非", capital: "普勒托利亞", lat: -25.7479, lng: 28.2293, zoom: 6, continent: "非洲" },
+        { country: "阿根廷", capital: "布宜諾斯艾利斯", lat: -34.6037, lng: -58.3816, zoom: 6, continent: "南美洲" },
+        { country: "義大利", capital: "羅馬", lat: 41.9028, lng: 12.4964, zoom: 6, continent: "歐洲" },
+        { country: "泰國", capital: "曼谷", lat: 13.7367, lng: 100.5231, zoom: 7, continent: "亞洲" },
+        { country: "土耳其", capital: "安卡拉", lat: 39.9334, lng: 32.8597, zoom: 6, continent: "歐亞交界" },
+        { country: "美國", capital: "華盛頓", lat: 38.9072, lng: -77.0369, zoom: 5, continent: "北美洲" },
+        { country: "英國", capital: "倫敦", lat: 51.5074, lng: -0.1278, zoom: 6, continent: "歐洲" },
+        { country: "俄羅斯", capital: "莫斯科", lat: 55.7558, lng: 37.6173, zoom: 5, continent: "歐亞" },
+        { country: "南韓", capital: "首爾", lat: 37.5665, lng: 126.9780, zoom: 7, continent: "亞洲" },
+        { country: "印尼", capital: "雅加達", lat: -6.2088, lng: 106.8456, zoom: 6, continent: "亞洲" },
+        { country: "西班牙", capital: "馬德里", lat: 40.4168, lng: -3.7038, zoom: 6, continent: "歐洲" },
+        { country: "荷蘭", capital: "阿姆斯特丹", lat: 52.3676, lng: 4.9041, zoom: 7, continent: "歐洲" },
+        { country: "瑞典", capital: "斯德哥爾摩", lat: 59.3293, lng: 18.0686, zoom: 6, continent: "歐洲" },
+        { country: "肯亞", capital: "奈洛比", lat: -1.2921, lng: 36.8219, zoom: 7, continent: "非洲" },
+        { country: "智利", capital: "聖地牙哥", lat: -33.4489, lng: -70.6693, zoom: 6, continent: "南美洲" },
+        { country: "巴基斯坦", capital: "伊斯蘭馬巴德", lat: 33.6844, lng: 73.0479, zoom: 7, continent: "亞洲" },
+        { country: "奈及利亞", capital: "阿布賈", lat: 9.0765, lng: 7.3986, zoom: 6, continent: "非洲" },
+        { country: "挪威", capital: "奧斯陸", lat: 59.9139, lng: 10.7522, zoom: 6, continent: "歐洲" },
+        { country: "秘魯", capital: "利馬", lat: -12.0464, lng: -77.0428, zoom: 6, continent: "南美洲" },
+        { country: "越南", capital: "河內", lat: 21.0285, lng: 105.8542, zoom: 7, continent: "亞洲" },
+        { country: "希臘", capital: "雅典", lat: 37.9838, lng: 23.7275, zoom: 7, continent: "歐洲" },
+        { country: "摩洛哥", capital: "拉巴特", lat: 34.0209, lng: -6.8416, zoom: 6, continent: "非洲" },
+        { country: "紐西蘭", capital: "威靈頓", lat: -41.2866, lng: 174.7756, zoom: 6, continent: "大洋洲" },
+        { country: "葡萄牙", capital: "里斯本", lat: 38.7223, lng: -9.1393, zoom: 7, continent: "歐洲" }
+    ];
+
+    // 全域變數
+    let currentQuestions = [];       // 30題
+    let currentIndex = 0;
+    let userScore = 0;
+    let answered = false;
+    let quizActive = true;
+    let currentMarker = null;
+    let mapInstance = null;
+
+    // 洗牌函數
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 從資料庫隨機選取30個不同國家 (若不足則重複但資料庫有32+，足夠)
+    function getRandomCountries(n) {
+        const shuffled = [...GEO_DB];
+        shuffleArray(shuffled);
+        return shuffled.slice(0, Math.min(n, shuffled.length));
+    }
+
+    // 生成30道題目 (混合模式: 國家識別 或 首都測驗)
+    function generate30Questions() {
+        const baseCountries = getRandomCountries(30);
+        let questions = [];
+        baseCountries.forEach(countryObj => {
+            // 隨機決定題型 (約 60% 國家識別，40% 首都)
+            const mode = Math.random() < 0.6 ? "country" : "capital";
+            
+            if (mode === "country") {
+                // 題目: 地圖標記位置 -> 選擇正確國家
+                let otherCountries = GEO_DB.filter(c => c.country !== countryObj.country).map(c => c.country);
+                let distinctOthers = [...new Set(otherCountries)];
+                let wrongOpts = shuffleArray([...distinctOthers]).slice(0, 3);
+                let options = [countryObj.country, ...wrongOpts];
+                options = shuffleArray(options);
+                questions.push({
+                    type: "country",
+                    targetCountry: countryObj.country,
+                    correctAnswer: countryObj.country,
+                    options: options,
+                    lat: countryObj.lat,
+                    lng: countryObj.lng,
+                    zoom: countryObj.zoom,
+                    extra: `首都: ${countryObj.capital} | 洲: ${countryObj.continent}`,
+                    countryRef: countryObj
+                });
+            } else {
+                // 首都題型: 顯示國家，詢問首都
+                let otherCapitals = GEO_DB.filter(c => c.country !== countryObj.country).map(c => c.capital);
+                let wrongCaps = [...new Set(otherCapitals)];
+                wrongCaps = shuffleArray(wrongCaps).slice(0, 3);
+                let options = [countryObj.capital, ...wrongCaps];
+                options = shuffleArray(options);
+                questions.push({
+                    type: "capital",
+                    targetCountry: countryObj.country,
+                    correctAnswer: countryObj.capital,
+                    options: options,
+                    lat: countryObj.lat,
+                    lng: countryObj.lng,
+                    zoom: countryObj.zoom,
+                    extra: `國家: ${countryObj.country} | 洲: ${countryObj.continent}`,
+                    countryRef: countryObj
+                });
+            }
+        });
+        // 確保剛好30題 (萬一因為去重問題，補滿)
+        while(questions.length < 30) {
+            const extra = GEO_DB[Math.floor(Math.random() * GEO_DB.length)];
+            const mode = Math.random() < 0.5 ? "country" : "capital";
+            if(mode === "country") {
+                let others = GEO_DB.filter(c => c.country !== extra.country).map(c=>c.country);
+                let opts = [extra.country, ...shuffleArray(others).slice(0,3)];
+                questions.push({
+                    type: "country",
+                    targetCountry: extra.country,
+                    correctAnswer: extra.country,
+                    options: shuffleArray(opts),
+                    lat: extra.lat, lng: extra.lng, zoom: extra.zoom,
+                    extra: `首都: ${extra.capital}`,
+                    countryRef: extra
+                });
+            } else {
+                let otherCaps = GEO_DB.filter(c => c.country !== extra.country).map(c=>c.capital);
+                let opts = [extra.capital, ...shuffleArray(otherCaps).slice(0,3)];
+                questions.push({
+                    type: "capital",
+                    targetCountry: extra.country,
+                    correctAnswer: extra.capital,
+                    options: shuffleArray(opts),
+                    lat: extra.lat, lng: extra.lng, zoom: extra.zoom,
+                    extra: `國家: ${extra.country}`,
+                    countryRef: extra
+                });
+            }
+        }
+        return shuffleArray(questions);
+    }
+
+    // 更新UI分數與進度 + 進度條
+    function updateStatsUI() {
+        document.getElementById("scoreValue").innerText = userScore;
+        const total = currentQuestions.length;
+        document.getElementById("progressValue").innerHTML = `${currentIndex}/${total}`;
+        const percent = (currentIndex / total) * 100;
+        const fillBar = document.getElementById("progressFill");
+        if(fillBar) fillBar.style.width = `${percent}%`;
+    }
+
+    // 地圖聚焦
+    function focusMapOnQuestion(question) {
+        if (!mapInstance) return;
+        const { lat, lng, zoom } = question;
+        if (currentMarker) mapInstance.removeLayer(currentMarker);
+        const customIcon = L.divIcon({
+            className: 'custom-marker',
+            html: '<div style="background:#ffb347; width:28px; height:28px; border-radius:50%; border:3px solid white; box-shadow:0 2px 8px rgba(0,0,0,0.3); text-align:center; line-height:28px;">📍</div>',
+            iconSize: [28,28],
+            popupAnchor: [0,-12]
+        });
+        currentMarker = L.marker([lat, lng], { icon: customIcon }).addTo(mapInstance)
+            .bindPopup(`<b>${question.type === "country" ? question.targetCountry : question.countryRef.country}</b><br>${question.extra}`)
+            .openPopup();
+        mapInstance.setView([lat, lng], zoom || 5);
+    }
+
+    function showFeedbackMsg(msg, type) {
+        const fbDiv = document.getElementById("feedbackArea");
+        fbDiv.innerHTML = msg;
+        fbDiv.style.background = type === "correct" ? "#d4edda" : "#ffe0e0";
+        fbDiv.style.color = type === "correct" ? "#14532d" : "#a51b1b";
+        fbDiv.style.borderLeft = type === "correct" ? "4px solid #2e7d32" : "4px solid #c62828";
+    }
+
+    // 作答處理
+    function handleAnswer(selected, question) {
+        if (answered || !quizActive) return;
+        const isCorrect = (selected === question.correctAnswer);
+        if (isCorrect) {
+            userScore++;
+            updateStatsUI();
+            showFeedbackMsg(`✅ 正確！ ${question.correctAnswer} 是正確答案。 ${question.type === "country" ? "國家定位準確！" : "首都知識紮實！"}`, "correct");
+        } else {
+            showFeedbackMsg(`❌ 錯誤！ 正確答案為: ${question.correctAnswer}。 觀察地圖加強記憶～`, "wrong");
+        }
+        answered = true;
+        
+        const allOptions = document.querySelectorAll(".geo-option");
+        allOptions.forEach(opt => {
+            opt.classList.add("disabled-opt");
+            const val = opt.getAttribute("data-value");
+            if (val === question.correctAnswer) {
+                opt.style.background = "#d4edda";
+                opt.style.borderColor = "#2e7d32";
+            }
+            if (val === selected && val !== question.correctAnswer) {
+                opt.style.background = "#ffe0e0";
+                opt.style.borderColor = "#c62828";
+            }
+        });
+        
+        const nextBtn = document.getElementById("nextButton");
+        nextBtn.disabled = false;
+    }
+
+    // 渲染當前題目
+    function renderCurrentQuestion() {
+        if (!quizActive || currentIndex >= currentQuestions.length) {
+            finishQuiz();
+            return;
+        }
+        const q = currentQuestions[currentIndex];
+        const challengeDiv = document.getElementById("challengeText");
+        if (q.type === "country") {
+            challengeDiv.innerHTML = `🗺️ <span class="country-highlight">找出地圖標記的國家</span><br>這是指哪一個國家？`;
+        } else {
+            challengeDiv.innerHTML = `🏛️ 國家 <span class="country-highlight">${q.targetCountry}</span><br>它的首都是？`;
+        }
+        
+        const optionsContainer = document.getElementById("optionsList");
+        optionsContainer.innerHTML = "";
+        const letters = ["A", "B", "C", "D"];
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement("div");
+            btn.className = "geo-option";
+            btn.innerHTML = `<span class="opt-letter">${letters[idx % letters.length]}</span> <span>${opt}</span>`;
+            btn.setAttribute("data-value", opt);
+            if (!answered && quizActive) {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    handleAnswer(opt, q);
+                });
+            } else {
+                btn.classList.add("disabled-opt");
+            }
+            optionsContainer.appendChild(btn);
+        });
+        
+        if (answered) {
+            const allOpts = document.querySelectorAll(".geo-option");
+            allOpts.forEach(opt => opt.classList.add("disabled-opt"));
+        }
+        
+        focusMapOnQuestion(q);
+        
+        const nextBtn = document.getElementById("nextButton");
+        nextBtn.disabled = !answered;
+        updateStatsUI();
+    }
+    
+    // 下一題
+    function nextQuestionHandler() {
+        if (!quizActive) return;
+        if (!answered) {
+            showFeedbackMsg("⚠️ 請先回答目前題目，再繼續下一題！", "wrong");
+            return;
+        }
+        if (currentIndex + 1 < currentQuestions.length) {
+            currentIndex++;
+            answered = false;
+            renderCurrentQuestion();
+            const fbDiv = document.getElementById("feedbackArea");
+            fbDiv.innerHTML = "📌 觀察地圖標記或回憶首都資訊";
+            fbDiv.style.background = "transparent";
+            fbDiv.style.borderLeft = "none";
+        } else if (currentIndex + 1 === currentQuestions.length) {
+            finishQuiz();
+        }
+    }
+    
+    // 完成測驗
+    function finishQuiz() {
+        quizActive = false;
+        const total = currentQuestions.length;
+        let perfectMsg = "";
+        if (userScore === total) perfectMsg = "🏆 無懈可擊！地理專家認證！";
+        else if (userScore >= total * 0.7) perfectMsg = "🌟 優秀！再進一步就是大師！";
+        else if (userScore >= total * 0.5) perfectMsg = "👍 不錯！繼續探索世界地圖";
+        else perfectMsg = "📚 多練習幾次，你會成為地理高手";
+        
+        const resultHtml = `
+            <div style="text-align:center; margin-top:4px;">
+                <div style="font-weight:800; margin-bottom:6px;">🎉 30題挑戰完成</div>
+                <div>最終得分: ${userScore} / ${total}</div>
+                <div style="font-size:0.8rem; margin:8px 0;">${perfectMsg}</div>
+            </div>
+        `;
+        const fbDiv = document.getElementById("feedbackArea");
+        fbDiv.innerHTML = resultHtml;
+        fbDiv.style.background = "#eef2fa";
+        fbDiv.style.borderLeft = "none";
+        
+        const allOpts = document.querySelectorAll(".geo-option");
+        allOpts.forEach(opt => opt.classList.add("disabled-opt"));
+        const nextBtn = document.getElementById("nextButton");
+        nextBtn.disabled = true;
+    }
+    
+    // 完整重置30題
+    function fullReset() {
+        currentQuestions = generate30Questions();
+        currentIndex = 0;
+        userScore = 0;
+        answered = false;
+        quizActive = true;
+        
+        const fbDiv = document.getElementById("feedbackArea");
+        fbDiv.innerHTML = "✨ 全新30題挑戰！展現你的地理實力 ✨";
+        fbDiv.style.background = "transparent";
+        fbDiv.style.borderLeft = "none";
+        
+        renderCurrentQuestion();
+        const nextBtn = document.getElementById("nextButton");
+        nextBtn.disabled = true;
+        updateStatsUI();
+    }
+    
+    // 初始化地圖
+    function initStudyGeMap() {
+        mapInstance = L.map('studyge-map').setView([20, 0], 2);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+            subdomains: 'abcd',
+            maxZoom: 18,
+            minZoom: 2
+        }).addTo(mapInstance);
+        L.control.scale({ metric: true, imperial: false }).addTo(mapInstance);
+    }
+    
+    function bindEvents() {
+        const nextBtn = document.getElementById("nextButton");
+        const resetBtn = document.getElementById("resetQuizButton");
+        const newNext = nextBtn.cloneNode(true);
+        const newReset = resetBtn.cloneNode(true);
+        nextBtn.parentNode.replaceChild(newNext, nextBtn);
+        resetBtn.parentNode.replaceChild(newReset, resetBtn);
+        
+        newNext.addEventListener("click", nextQuestionHandler);
+        newReset.addEventListener("click", () => fullReset());
+        document.getElementById("nextButton").disabled = true;
+    }
+    
+    function startApp() {
+        initStudyGeMap();
+        setTimeout(() => {
+            currentQuestions = generate30Questions();
+            currentIndex = 0;
+            userScore = 0;
+            answered = false;
+            quizActive = true;
+            updateStatsUI();
+            renderCurrentQuestion();
+            bindEvents();
+            const nextBtn = document.getElementById("nextButton");
+            if (nextBtn) nextBtn.disabled = true;
+        }, 200);
+    }
+    
+    startApp();
+</script>
+</body>
+</html>
